@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Model Viewer</string>
+    <string name="add_model">Add model</string>
+    <string name="interaction_mode">Interaction mode</string>
+    <string name="toggle_labels">Toggle labels</string>
+    <string name="close_model">Close model</string>
+</resources>
