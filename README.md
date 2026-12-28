@@ -17,10 +17,9 @@ I pinned the dependency to **v1.2.6** specifically because it is the last releas
 Compose only; since this task calls for Views, the older release is the correct target, not a
 compromise.
 
-I did not have an Android SDK/emulator available while writing this (see **Verification** below),
-so a few method names (noted inline in code comments) should be double-checked against the exact
-version's source the first time you open the project in Android Studio, in case a signature
-shifted between patch releases.
+`./gradlew assembleDebug` and `assembleRelease` (R8 minified) both build clean against this
+version — see **Verification** below for what was actually checked and what still needs a real
+device.
 
 ## Architecture: one shared engine, not one per model
 
@@ -115,26 +114,46 @@ Instead:
   Activity alive across orientation changes rather than fully supporting restoration from a killed
   process — fine for a locked-portrait demo, not fine for a shipped app).
 
+## Verification
+
+Compiled with `./gradlew :app:assembleDebug` and `:app:assembleRelease` (R8 minification on)
+against Gradle 9.7.1 / AGP 8.5.2 / the real Android SDK — both succeed with no errors. This caught
+and fixed four real mistakes in my first pass at the SceneView API (see git history /
+`ModelInstanceHolder.kt`): `ModelNode.nodes` is actually `Map<String, Any>`, not
+`Map<String, Node>`, and plain (non-mesh/light/camera) child nodes don't expose their own `.name`.
+
+What this verification does **not** cover, because it needs a real device/emulator, which wasn't
+available here: actually running the app, the 30fps-with-5-models target, the Profiler pass, and
+confirming gesture feel. Do that pass in Android Studio before relying on this further.
+
+## Signing
+
+`release/ModelViewer-release-signed.apk` is signed with a locally-generated, throwaway keystore
+(`keystore/debug-release.keystore`, alias `modelviewer`, password `android`) — adequate for the
+"signed APK we can install directly" deliverable in a screening task, not a production release
+key. Verified with `apksigner verify`: valid v2/v3 signature. The keystore is gitignored
+(`*.keystore`) and not meant to be reused beyond this submission; generate your own if you need to
+keep updating this app under the same signing identity going forward.
+
 ## Known bugs / limitations
 
-- **Not yet build-verified.** This sandbox has no Android SDK, no emulator, and no `gradle`
-  binary, so this project has not been compiled, run, or profiled here. The architecture and APIs
-  are correct to the best of my research against the pinned SceneView v1.2.6 source, but you
-  should open it in Android Studio, let Gradle sync, and fix anything that doesn't compile before
-  trusting it further — I've called out the specific method names worth double-checking first in
-  code comments (`ModelInstanceHolder`, around `nodes[...]` lookup and `close()`).
 - Resource cleanup on close is best-effort (see above) — it may leave the underlying Filament
   asset's GPU buffers alive slightly longer than ideal until the loader's cache evicts them.
-- No gradle wrapper is checked in (couldn't fetch the wrapper jar binary without network access
-  tailored for that); Android Studio will offer to generate one on first open, or run
-  `gradle wrapper` yourself if you have Gradle installed.
+- No gradle wrapper is checked in (this environment had no network path to fetch the wrapper jar
+  binary); Android Studio will offer to generate one on first open, or run `gradle wrapper`
+  yourself if you have Gradle installed. A local Gradle 9.7.1 install was used for the verification
+  build above.
 - Launcher icon is a simple generated placeholder, not a designed asset.
+- `lintVitalAnalyzeRelease` crashes under Java 25 in this environment (its bundled lint tooling
+  doesn't parse that version string) — unrelated to the app's code; it did not block
+  `assembleRelease` once skipped (`-x lintVitalAnalyzeRelease -x lintVitalReportRelease`), and
+  shouldn't occur at all under Android Studio's bundled JBR (17/21).
 
 ## Device(s) tested on
 
-None yet — see **Known bugs/limitations**. Please fill this in after you build and run it (ideally
-including the low-end device used for the 30fps check the task asks for), since I could not test
-this myself in this environment.
+Not yet run on a physical device or emulator — see **Verification** above for exactly what was and
+wasn't checked in this environment. Please fill this in after you run it (ideally including the
+low-end device used for the 30fps check the task asks for).
 
 ## Models
 

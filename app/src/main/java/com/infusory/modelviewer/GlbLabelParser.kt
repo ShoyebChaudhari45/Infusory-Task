@@ -44,9 +44,11 @@ object GlbLabelParser {
         val labels = mutableListOf<NodeLabel>()
         for (i in 0 until nodes.length()) {
             val node = nodes.getJSONObject(i)
-            val name = node.optString("name", null) ?: continue
+            if (!node.has("name")) continue
+            val name = node.getString("name")
             val extras = node.optJSONObject("extras") ?: continue
-            val prop = extras.optString("prop", null) ?: continue
+            if (!extras.has("prop")) continue
+            val prop = extras.getString("prop")
             labels.add(NodeLabel(name, prop))
         }
         return labels

@@ -54,10 +54,12 @@ class ModelInstanceHolder(
 
     fun attachModelNode(node: ModelNode) {
         modelNode = node
-        // Empty nodes (no mesh) are where this task's part labels live; `nodes` covers every
-        // child regardless of type. See GlbLabelParser for where `labels` comes from.
+        // Empty nodes (no mesh) are where this task's part labels live. ModelNode.nodes is a
+        // Map<String, Any> covering every child regardless of type - entities with no
+        // mesh/light/camera component are plain Node instances (no ChildNode.name of their
+        // own), so we keep the glTF name as the map key instead of reading it back off the node.
         labelAnchorNodes = labels.mapNotNull { label ->
-            node.nodes[label.nodeName]?.let { label.nodeName to it }
+            (node.nodes[label.nodeName] as? Node)?.let { label.nodeName to it }
         }
         applyContainerToNode()
         applyRotationToNode()
@@ -94,8 +96,8 @@ class ModelInstanceHolder(
     /** Current screen-space anchor points for every labelled node, or empty if labels are hidden/not loaded. */
     fun currentScreenLabels(viewportWidthPx: Int, viewportHeightPx: Int): List<ScreenLabel> {
         if (!labelsVisible || labelAnchorNodes.isEmpty()) return emptyList()
-        return labelAnchorNodes.mapNotNull { (_, node) ->
-            val textFor = labels.firstOrNull { it.nodeName == node.name }?.text ?: return@mapNotNull null
+        return labelAnchorNodes.mapNotNull { (nodeName, node) ->
+            val textFor = labels.firstOrNull { it.nodeName == nodeName }?.text ?: return@mapNotNull null
             val world = node.worldPosition
             val screen = ScreenWorldMapper.worldToScreen(world.x, world.y, world.z, viewportWidthPx, viewportHeightPx)
             ScreenLabel(textFor, screen[0], screen[1])
