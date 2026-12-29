@@ -8,6 +8,12 @@ button row and part labels.
 
 [Watch the demo video](demo/Infusory_Demo_Shoyeb_Chaudhari.mp4) (recorded on an Android emulator).
 
+## Download
+
+[ModelViewer-v1.0.apk](https://github.com/ShoyebChaudhari45/Infusory-Task/releases/download/v1.0/ModelViewer-v1.0.apk)
+is a signed release build for Android 7.0 or later. See all files on the
+[v1.0 release page](https://github.com/ShoyebChaudhari45/Infusory-Task/releases/tag/v1.0).
+
 ## 3D library: SceneView (Filament), pinned to v1.2.6
 
 [SceneView-android](https://github.com/SceneView/sceneview-android) wraps Google Filament — the
@@ -125,7 +131,8 @@ Instead:
 - The minified release build, signed with a debug key, was run on an Android emulator. Adding,
   dragging, resizing, rotating, zooming, labels and closing were all exercised, with several
   models open together, and the crash log stayed empty. The demo video shows this build.
-- Solar System was checked before the final UI pass, but not again after it.
+- The signed v1.0 APK was installed on the emulator and checked: launch, the model list, Lungs with
+  labels, closing a model, and Solar System on its own.
 
 Not covered yet:
 
@@ -137,10 +144,10 @@ There are no automated tests.
 
 ## Signing
 
-`assembleRelease` produces an unsigned APK: no signing config or keystore is checked in, and
-`*.apk`, `*.keystore` and `*.jks` are gitignored. To get an installable APK, use **Build > Generate
-Signed App Bundle / APK** in Android Studio, or run `zipalign` and then `apksigner sign` with your
-own keystore.
+The APK on the release page is signed (v2 and v3 schemes) with a self-signed key made for this app.
+The key is not in the repo, and `*.apk`, `*.keystore` and `*.jks` are gitignored. Building
+`assembleRelease` yourself produces an unsigned APK; sign it with your own key using **Build >
+Generate Signed App Bundle / APK** in Android Studio, or `zipalign` and then `apksigner sign`.
 
 ## Known bugs / limitations
 

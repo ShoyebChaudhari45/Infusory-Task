@@ -1,0 +1,29 @@
+[0 Title]
+Hi, I'm Shoyeb. This is my Android assignment for Infusory, an app for viewing and interacting with 3D models, written in Kotlin.
+
+[1 Model list]
+The app has a single screen. The plus button opens a list of the five models that ship with the app.
+
+[2 Loading a 3D model]
+When I pick one, it loads into its own box on the screen. I used SceneView, which is built on Google's Filament renderer, so I could work with real 3D files without writing the rendering code myself.
+
+[3 Move and resize]
+In normal mode, one finger moves the box and a pinch resizes it. The model always scales to fit the box.
+
+[4 Rotate]
+The first button switches to interaction mode, and the border turns orange. Now the same one-finger drag rotates the model instead of moving the box.
+
+[5 Pinch to zoom]
+In this mode, a pinch zooms the model while the box stays the same size. Keeping the two modes separate means the gestures never clash.
+
+[6 Part labels]
+The second button shows the part labels. I read these names directly from the model file, and they follow each part as the model turns.
+
+[7 Several models at once]
+I can load several models together and control each one separately. They all share one rendering engine, because running one engine per model would be too heavy for low-end phones. One challenge was that some models showed up at the wrong size or not at all. The library was dropping part of the model's structure while loading, so I save that structure first and restore it afterwards.
+
+[8 Closing a model]
+The close button removes just that model, and the others stay as they are.
+
+[9 End card]
+The full code and notes are in my GitHub repo. Thank you for watching.
