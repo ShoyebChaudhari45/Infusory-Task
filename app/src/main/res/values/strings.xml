@@ -1,7 +1,15 @@
 <resources>
     <string name="app_name">Model Viewer</string>
     <string name="add_model">Add model</string>
-    <string name="interaction_mode">Interaction mode</string>
-    <string name="toggle_labels">Toggle labels</string>
-    <string name="close_model">Close model</string>
+    <string name="choose_model">Choose a model</string>
+    <string name="empty_title">No models yet</string>
+    <string name="empty_message">Tap \u201cAdd model\u201d to place one on the screen.</string>
+    <string name="mode_move">Move and resize</string>
+    <string name="mode_rotate">Rotate and zoom</string>
+    <string name="start_rotating">Switch %1$s to rotate and zoom</string>
+    <string name="stop_rotating">Switch %1$s to move and resize</string>
+    <string name="show_labels">Show part labels on %1$s</string>
+    <string name="hide_labels">Hide part labels on %1$s</string>
+    <string name="close_model">Close %1$s</string>
+    <string name="load_failed">Couldn\u2019t load %1$s</string>
 </resources>

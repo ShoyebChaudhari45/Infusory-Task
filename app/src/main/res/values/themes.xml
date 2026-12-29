@@ -1,6 +1,30 @@
 <resources>
-    <style name="Theme.ModelViewer" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <style name="Theme.ModelViewer" parent="Theme.MaterialComponents.NoActionBar">
         <item name="android:windowBackground">@color/background</item>
         <item name="android:statusBarColor">@color/background</item>
+        <item name="android:navigationBarColor">@color/background</item>
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorOnPrimary">@color/on_accent</item>
+        <item name="colorSecondary">@color/accent</item>
+        <item name="colorOnSecondary">@color/on_accent</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.ModelViewer.BottomSheet</item>
+    </style>
+
+    <style name="ThemeOverlay.ModelViewer.BottomSheet" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.ModelViewer.BottomSheet</item>
+    </style>
+
+    <style name="Widget.ModelViewer.BottomSheet" parent="Widget.MaterialComponents.BottomSheet.Modal">
+        <item name="backgroundTint">@color/surface</item>
+        <item name="shapeAppearanceOverlay">@style/ShapeAppearance.ModelViewer.BottomSheet</item>
+    </style>
+
+    <style name="ShapeAppearance.ModelViewer.BottomSheet" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">20dp</item>
+        <item name="cornerSizeTopRight">20dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
     </style>
 </resources>

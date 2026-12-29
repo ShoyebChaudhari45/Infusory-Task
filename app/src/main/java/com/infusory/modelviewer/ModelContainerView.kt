@@ -1,12 +1,18 @@
 package com.infusory.modelviewer
 
 import android.content.Context
+import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import kotlin.math.hypot
 
@@ -23,6 +29,7 @@ import kotlin.math.hypot
  */
 class ModelContainerView(
     context: Context,
+    private val title: String,
     private val listener: Listener
 ) : FrameLayout(context) {
 
@@ -42,12 +49,14 @@ class ModelContainerView(
     private val border = GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         setColor(0x00000000)
-        cornerRadius = 12f
+        cornerRadius = CORNER_DP * resources.displayMetrics.density
     }
 
-    private val interactionButton: ImageButton
-    private val labelButton: ImageButton
-    private val closeButton: ImageButton
+    private val modeText = text(11f, R.color.text_secondary)
+    private val interactionButton = makeButton(R.drawable.ic_rotate) { listener.onInteractionToggleTapped(this) }
+    private val labelButton = makeButton(R.drawable.ic_label) { listener.onLabelToggleTapped(this) }
+    private val closeButton = makeButton(R.drawable.ic_close) { listener.onCloseTapped(this) }
+    private val loadingSpinner = ProgressBar(context)
 
     // Single-pointer drag tracking.
     private var primaryPointerId = MotionEvent.INVALID_POINTER_ID
@@ -60,72 +69,90 @@ class ModelContainerView(
 
     init {
         background = border
-        setPadding(4, 4, 4, 4)
-
-        interactionButton = makeButton(android.R.drawable.ic_menu_rotate) {
-            listener.onInteractionToggleTapped(this)
-        }
-        labelButton = makeButton(android.R.drawable.ic_menu_info_details) {
-            listener.onLabelToggleTapped(this)
-        }
-        closeButton = makeButton(android.R.drawable.ic_menu_close_clear_cancel) {
-            listener.onCloseTapped(this)
-        }
-
-        addView(buttonColumn(interactionButton, labelButton, closeButton))
-        refreshModeVisuals()
+        // Keeps the header inside the border instead of on top of it.
+        setPadding(dp(2), dp(2), dp(2), dp(2))
+        addView(header(), LayoutParams(LayoutParams.MATCH_PARENT, dp(HEADER_DP)))
+        addView(loadingSpinner, LayoutParams(dp(40), dp(40), Gravity.CENTER).apply { topMargin = dp(HEADER_DP) / 2 })
+        closeButton.contentDescription = context.getString(R.string.close_model, title)
+        setInteractionMode(false)
+        setLabelsVisible(false)
     }
 
-    private fun buttonColumn(vararg buttons: ImageButton): View {
-        val column = android.widget.LinearLayout(context).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            gravity = Gravity.END
+    /** Name and current mode on the left, the three buttons on the right; the model sits below it. */
+    private fun header() = LinearLayout(context).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        background = GradientDrawable().apply {
+            setColor(ContextCompat.getColor(context, R.color.container_header))
+            val r = dp(CORNER_DP).toFloat()
+            cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
         }
-        buttons.forEach { column.addView(it) }
-        val lp = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
-        lp.gravity = Gravity.TOP or Gravity.END
-        column.layoutParams = lp
-        return column
+        val titles = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+            addView(text(14f, R.color.text_primary).apply { text = title })
+            addView(modeText)
+        }
+        addView(titles, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        listOf(interactionButton, labelButton, closeButton).forEach {
+            addView(it, LinearLayout.LayoutParams(dp(BUTTON_DP), dp(BUTTON_DP)))
+        }
     }
 
-    private fun makeButton(iconRes: Int, onClick: () -> Unit): ImageButton {
-        val sizePx = (32 * resources.displayMetrics.density).toInt()
-        val marginPx = (4 * resources.displayMetrics.density).toInt()
-        return ImageButton(context).apply {
-            setImageDrawable(ContextCompat.getDrawable(context, iconRes))
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(ContextCompat.getColor(context, R.color.button_background))
-            }
-            imageTintList = ContextCompat.getColorStateList(context, R.color.button_icon)
-            val lp = android.widget.LinearLayout.LayoutParams(sizePx, sizePx)
-            lp.setMargins(marginPx, marginPx, marginPx, marginPx)
-            layoutParams = lp
-            setOnClickListener { onClick() }
-        }
+    private fun text(sizeSp: Float, colorRes: Int) = TextView(context).apply {
+        textSize = sizeSp
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+        setTextColor(ContextCompat.getColor(context, colorRes))
     }
+
+    private fun makeButton(iconRes: Int, onClick: () -> Unit) = ImageButton(context).apply {
+        setImageResource(iconRes)
+        setOnClickListener { onClick() }
+        setActive(this, null)
+    }
+
+    /** Fills the button with [activeColorRes] while its mode is on; null means off. */
+    private fun setActive(button: ImageButton, activeColorRes: Int?) {
+        val circle = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(if (activeColorRes != null) ContextCompat.getColor(context, activeColorRes) else Color.TRANSPARENT)
+        }
+        // 48dp touch target, 36dp visible circle.
+        button.background = InsetDrawable(circle, dp(6))
+        button.imageTintList = ContextCompat.getColorStateList(
+            context, if (activeColorRes != null) R.color.on_accent else R.color.text_primary
+        )
+    }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     fun setInteractionMode(active: Boolean) {
         isInteractionMode = active
-        refreshModeVisuals()
+        val borderColor = if (active) R.color.container_border_interaction else R.color.container_border_normal
+        border.setStroke(dp(2), ContextCompat.getColor(context, borderColor))
+        setActive(interactionButton, if (active) R.color.container_border_interaction else null)
+        modeText.setText(if (active) R.string.mode_rotate else R.string.mode_move)
+        interactionButton.contentDescription =
+            context.getString(if (active) R.string.stop_rotating else R.string.start_rotating, title)
     }
 
     fun setLabelsVisible(visible: Boolean) {
-        labelButton.alpha = if (visible) 1f else 0.55f
+        setActive(labelButton, if (visible) R.color.label_connector else null)
+        labelButton.contentDescription =
+            context.getString(if (visible) R.string.hide_labels else R.string.show_labels, title)
     }
 
-    private fun refreshModeVisuals() {
-        val colorRes = if (isInteractionMode) R.color.container_border_interaction else R.color.container_border_normal
-        border.setStroke((2 * resources.displayMetrics.density).toInt(), ContextCompat.getColor(context, colorRes))
-        interactionButton.alpha = if (isInteractionMode) 1f else 0.7f
+    fun setLoading(loading: Boolean) {
+        loadingSpinner.visibility = if (loading) View.VISIBLE else View.GONE
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                bringToFront()
                 primaryPointerId = event.getPointerId(0)
-                lastX = event.x
-                lastY = event.y
+                lastX = screenX(event, 0)
+                lastY = screenY(event, 0)
             }
 
             MotionEvent.ACTION_POINTER_DOWN -> {
@@ -149,8 +176,8 @@ class ModelContainerView(
                 } else {
                     val index = findPointerIndex(event, primaryPointerId)
                     if (index != -1) {
-                        val x = event.getX(index)
-                        val y = event.getY(index)
+                        val x = screenX(event, index)
+                        val y = screenY(event, index)
                         val dx = x - lastX
                         val dy = y - lastY
                         if (isInteractionMode) {
@@ -170,8 +197,8 @@ class ModelContainerView(
                     secondaryPointerId = MotionEvent.INVALID_POINTER_ID
                     val index = findPointerIndex(event, primaryPointerId)
                     if (index != -1) {
-                        lastX = event.getX(index)
-                        lastY = event.getY(index)
+                        lastX = screenX(event, index)
+                        lastY = screenY(event, index)
                     }
                 } else if (liftedId == primaryPointerId) {
                     // The finger we were tracking as primary left; promote the other one.
@@ -179,8 +206,8 @@ class ModelContainerView(
                     secondaryPointerId = MotionEvent.INVALID_POINTER_ID
                     val index = findPointerIndex(event, primaryPointerId)
                     if (index != -1) {
-                        lastX = event.getX(index)
-                        lastY = event.getY(index)
+                        lastX = screenX(event, index)
+                        lastY = screenY(event, index)
                     }
                 }
             }
@@ -199,6 +226,13 @@ class ModelContainerView(
         return event.findPointerIndex(pointerId)
     }
 
+    // Drags are measured in screen coordinates: this view moves under the finger while it is being
+    // dragged, so view-relative coordinates would only report about half of the real movement.
+    // (MotionEvent.getRawX(index) needs API 29, hence the offset from pointer 0.)
+    private fun screenX(event: MotionEvent, index: Int) = event.getX(index) + (event.rawX - event.x)
+
+    private fun screenY(event: MotionEvent, index: Int) = event.getY(index) + (event.rawY - event.y)
+
     private fun pointerDistance(event: MotionEvent): Float {
         val i0 = findPointerIndex(event, primaryPointerId)
         val i1 = findPointerIndex(event, secondaryPointerId)
@@ -209,6 +243,11 @@ class ModelContainerView(
     }
 
     companion object {
+        /** Height of the title/button bar; the model is fitted into the space below it. */
+        const val HEADER_DP = 48
+
+        private const val BUTTON_DP = 48
+        private const val CORNER_DP = 12
         private const val ROTATE_SENSITIVITY = 0.4f
     }
 }

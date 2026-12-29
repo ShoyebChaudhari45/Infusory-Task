@@ -15,11 +15,12 @@ class ModelPickerSheet(
 
     fun show() {
         val dialog = BottomSheetDialog(context)
-        val recyclerView = RecyclerView(context).apply {
+        val sheet = LayoutInflater.from(dialog.context).inflate(R.layout.sheet_models, null)
+        sheet.findViewById<RecyclerView>(R.id.modelList).apply {
             layoutManager = LinearLayoutManager(context)
             adapter = Adapter(dialog)
         }
-        dialog.setContentView(recyclerView)
+        dialog.setContentView(sheet)
         dialog.show()
     }
 

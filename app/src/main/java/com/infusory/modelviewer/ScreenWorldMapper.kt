@@ -18,6 +18,9 @@ object ScreenWorldMapper {
     private val halfFovRad = Math.toRadians(VERTICAL_FOV_DEGREES / 2.0)
     private val tanHalfFov = tan(halfFovRad).toFloat()
 
+    /** Lens focal length giving [VERTICAL_FOV_DEGREES] on Filament's 24mm-tall sensor. */
+    val FOCAL_LENGTH_MM = 12.0 / tan(halfFovRad)
+
     /** World-space units visible per screen pixel, at a given world depth z (0 = the plane models sit on). */
     fun worldPerPixel(viewportHeightPx: Int, z: Float = 0f): Float {
         val depthFromCamera = CAMERA_DISTANCE - z
@@ -38,7 +41,7 @@ object ScreenWorldMapper {
         return floatArrayOf(worldX, worldY)
     }
 
-    /** Container size in px -> the "largest dimension" world size a scaleToUnits=1 model should be scaled to. */
+    /** Container size in px -> the "largest dimension" world size a unit-sized model should be scaled to. */
     fun screenSizeToWorld(sizePx: Float, viewportHeightPx: Int): Float {
         return sizePx * worldPerPixel(viewportHeightPx, z = 0f)
     }
